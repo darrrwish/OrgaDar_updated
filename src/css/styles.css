@@ -1,0 +1,74 @@
+/* ==========================================================================
+   Custom styles for OrgaDar
+   - Keep this file small; most styling is done via Tailwind utility classes.
+   ========================================================================== */
+
+:root{
+  --color-primary:#f0995c;
+  --color-primary-dark:#d68951;
+}
+
+/* Safe-area padding (iOS) */
+.pb-safe{padding-bottom:env(safe-area-inset-bottom, 20px);}
+
+/* Animations */
+@keyframes fadeIn{
+  from{opacity:0;transform:translateY(20px) scale(.95);}
+  to{opacity:1;transform:translateY(0) scale(1);}
+}
+@keyframes slideUp{
+  from{opacity:0;transform:translateY(30px);}
+  to{opacity:1;transform:translateY(0);}
+}
+@keyframes pulseGlow{
+  0%,100%{box-shadow:0 0 5px rgba(240,153,92,.5);}
+  50%{box-shadow:0 0 15px rgba(240,153,92,.8);}
+}
+
+/* Ensure full height */
+body{min-height:100dvh;}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:6px;}
+::-webkit-scrollbar-track{background:#f1f1f1;border-radius:3px;}
+.dark ::-webkit-scrollbar-track{background:#2a1f17;}
+::-webkit-scrollbar-thumb{background:var(--color-primary);border-radius:3px;}
+::-webkit-scrollbar-thumb:hover{background:var(--color-primary-dark);}
+
+/* Hide scrollbar (horizontal chips, etc.) */
+.hide-scrollbar::-webkit-scrollbar{display:none;}
+.hide-scrollbar{-ms-overflow-style:none;scrollbar-width:none;}
+
+/* Interactive cards */
+.interactive-card{transition:transform .25s ease, box-shadow .25s ease;}
+.interactive-card:hover{transform:translateY(-5px);}
+
+/* Page switching */
+.page-content{display:none;}
+.page-content.active{display:block;animation:fadeIn .3s ease;}
+
+/* Bottom nav active styles */
+.nav-item.active{color:var(--color-primary);}
+.nav-item.active .nav-icon{background-color:rgba(240,153,92,.1);}
+
+/* Skeleton loading */
+.skeleton{
+  background:linear-gradient(90deg,#f0f0f0 25%,#e0e0e0 50%,#f0f0f0 75%);
+  background-size:200% 100%;
+  animation:loading 1.5s infinite;
+}
+.dark .skeleton{
+  background:linear-gradient(90deg,#2a1f17 25%,#3a2a1f 50%,#2a1f17 75%);
+  background-size:200% 100%;
+}
+@keyframes loading{
+  0%{background-position:200% 0;}
+  100%{background-position:-200% 0;}
+}
+
+/* List item hover */
+.list-item{transition:transform .25s ease, border-color .25s ease; border-right:4px solid transparent;}
+.list-item:hover{transform:translateX(-5px);border-right-color:rgba(240,153,92,.3);}
+
+/* Modal overlay (guarantee over bottom nav) */
+.app-modal{z-index:9999;}

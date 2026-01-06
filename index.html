@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html class="dark" dir="rtl" lang="ar">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <meta name="theme-color" content="#211811"/>
+  <title>OrgaDar</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+
+  <!-- Tailwind (CDN) -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#f0995c",
+            "primary-dark": "#d68951",
+            "background-light": "#f8f7f6",
+            "background-dark": "#211811",
+            "surface-dark": "#2F221A",
+            "surface-light": "#FFFFFF"
+          },
+          fontFamily: {
+            "display": ["Manrope", "Noto Sans", "sans-serif"]
+          },
+          borderRadius: {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "2xl": "1rem",
+            "full": "9999px"
+          },
+          animation: {
+            "fade-in": "fadeIn 0.3s ease-in-out",
+            "slide-up": "slideUp 0.4s ease-out",
+            "pulse-glow": "pulseGlow 2s ease-in-out infinite"
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- App styles -->
+  <link rel="stylesheet" href="./src/css/styles.css"/>
+
+  <!-- Google Identity Services (for Google Drive backup) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+  <!-- PWA -->
+  <link rel="manifest" href="./assets/manifest.json"/>
+</head>
+
+<body class="bg-background-light dark:bg-background-dark font-display text-[#111418] dark:text-white overflow-x-hidden selection:bg-primary selection:text-white">
+  <noscript>
+    <div class="p-4 m-4 rounded-xl bg-primary/10 text-[#211811] border border-primary/20 dark:bg-surface-dark dark:text-white dark:border-white/10">
+      هذا التطبيق يحتاج JavaScript ليعمل بشكل صحيح.
+    </div>
+  </noscript>
+
+  <div class="relative flex min-h-screen w-full flex-col pb-24">
+    <!-- Header -->
+    <header class="sticky top-0 z-30 flex items-center justify-between bg-background-light/95 dark:bg-background-dark/95 px-4 py-4 backdrop-blur-sm transition-colors duration-300 border-b border-gray-200 dark:border-white/5">
+      <button id="settingsBtn" type="button" class="group flex h-10 w-10 items-center justify-center rounded-full bg-white dark:bg-surface-dark shadow-sm transition-all active:scale-95 border border-gray-100 dark:border-transparent hover:shadow-md" aria-label="الإعدادات">
+        <span class="material-symbols-outlined text-gray-600 dark:text-[#c8a992] group-hover:text-primary transition-colors">settings</span>
+      </button>
+
+      <div class="flex flex-col items-center">
+        <h1 id="pageTitle" class="text-base font-bold leading-tight text-gray-900 dark:text-white"></h1>
+        <span id="currentDate" class="text-xs text-gray-500 dark:text-[#c8a992]/80 mt-1"></span>
+      </div>
+
+      <button id="notificationsBtn" type="button" class="group flex h-10 w-10 items-center justify-center rounded-full bg-white dark:bg-surface-dark shadow-sm transition-all active:scale-95 border border-gray-100 dark:border-transparent hover:shadow-md relative" aria-label="الإشعارات">
+        <span class="material-symbols-outlined text-gray-600 dark:text-[#c8a992] group-hover:text-primary transition-colors">notifications</span>
+        <span id="notificationBadge" class="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-primary text-white text-[10px] flex items-center justify-center font-bold hidden">0</span>
+      </button>
+    </header>
+
+    <!-- Main content -->
+    <main class="flex-1 overflow-y-auto">
+      <!-- ===============================
+         Home page
+      ================================ -->
+      <div id="homePage" class="page-content active">
+        <!-- Age card -->
+        <section class="px-4 pt-4 pb-2">
+          <div id="ageCard" class="relative cursor-pointer overflow-hidden rounded-2xl bg-gradient-to-br from-surface-light to-gray-50 dark:from-surface-dark dark:to-[#261c16] p-6 shadow-lg interactive-card ring-1 ring-gray-900/5 dark:ring-white/5" role="button" tabindex="0" aria-label="تعديل تاريخ الميلاد">
+            <div class="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-primary/5 blur-3xl"></div>
+            <div class="absolute left-2 top-2 h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
+              <span class="material-symbols-outlined text-primary">cake</span>
+            </div>
+
+            <div class="relative z-10 flex flex-col gap-6">
+              <div class="flex items-end justify-between mt-2">
+                <div class="flex flex-col items-center gap-1">
+                  <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-[#c8a992]/60" id="labelCurrentYear">السنة الحالية</span>
+                  <span id="currentYear" class="text-3xl font-extrabold text-gray-900 dark:text-white">--</span>
+                </div>
+
+                <div class="mb-2 flex flex-1 flex-col items-center px-4">
+                  <span id="remainingDays" class="mb-2 text-xs font-bold text-primary">--</span>
+                  <div class="relative h-3 w-full rounded-full bg-gray-200 dark:bg-[#473324] overflow-hidden">
+                    <div id="progressBar" class="absolute right-0 top-0 h-full rounded-full bg-gradient-to-r from-primary to-primary-dark shadow-[0_0_10px_rgba(240,153,92,0.4)]" style="width: 0%;"></div>
+                    <div id="progressMarker" class="absolute top-1/2 -translate-y-1/2 bg-surface-light dark:bg-surface-dark rounded-full p-[2px] shadow-sm border-2 border-primary" style="left: 100%;">
+                      <span class="material-symbols-outlined text-[10px] text-primary block rotate-180">arrow_forward</span>
+                    </div>
+                  </div>
+                  <div class="flex justify-between w-full mt-1">
+                    <span class="text-[10px] text-gray-400" id="labelYearStart">بداية العام</span>
+                    <span class="text-[10px] text-gray-400" id="labelYearEnd">نهاية العام</span>
+                  </div>
+                </div>
+
+                <div class="flex flex-col items-center gap-1">
+                  <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-[#c8a992]/60" id="labelNextAge">العمر القادم</span>
+                  <div class="flex items-baseline gap-1">
+                    <span id="nextAge" class="text-3xl font-extrabold text-gray-900 dark:text-white">--</span>
+                    <span class="text-xs font-bold text-gray-400 dark:text-gray-500" id="labelYears">سنة</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-center gap-2 rounded-xl bg-primary/10 py-3 dark:bg-[#473324]/50 border border-primary/20">
+                <span class="material-symbols-outlined text-primary text-sm">celebration</span>
+                <span class="text-sm font-medium text-gray-700 dark:text-[#c8a992]" id="birthdayRow">
+                  <span id="labelBirthday">عيد الميلاد:</span> <span id="birthdayText" class="text-gray-900 dark:text-white font-bold">--</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Ayah & Quote -->
+        <section class="px-4 pt-4 pb-2">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Ayah card -->
+            <div class="rounded-2xl bg-white dark:bg-surface-dark p-6 shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5">
+              <div class="flex flex-col items-center">
+                <span class="material-symbols-outlined mb-2 text-3xl text-primary/20">menu_book</span>
+
+                <p id="ayahText" class="font-display text-lg font-bold leading-relaxed text-gray-900 dark:text-white text-center skeleton rounded-lg px-2 py-1">
+                  &nbsp;
+                </p>
+
+                <span id="ayahInfo" class="mt-2 text-xs font-medium text-gray-400 dark:text-gray-500 skeleton rounded-full px-3 py-1"> &nbsp; </span>
+              </div>
+
+              <div class="my-4 border-t border-gray-100 dark:border-white/5"></div>
+
+              <div class="flex flex-col items-center">
+                <p id="ayahTafsirText" class="text-sm font-medium leading-relaxed text-gray-600 dark:text-[#c8a992] text-center skeleton rounded-lg px-2 py-2 w-full">
+                  &nbsp;
+                </p>
+
+                <div class="mt-3">
+                  <button id="refreshAyah" type="button" class="text-xs font-medium text-primary hover:text-primary-dark transition-colors flex items-center gap-1">
+                    <span class="material-symbols-outlined text-sm">refresh</span>
+                    <span id="labelChangeAyah">تغيير الآية</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Quote card -->
+            <div class="rounded-2xl bg-white dark:bg-surface-dark p-6 shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5">
+              <div class="flex flex-col items-center">
+                <span class="material-symbols-outlined mb-2 text-3xl text-primary/20">format_quote</span>
+
+                <p id="quoteText" class="font-display text-lg font-bold leading-relaxed text-gray-900 dark:text-white text-center skeleton rounded-lg px-2 py-1">
+                  &nbsp;
+                </p>
+
+                <span id="quoteAuthor" class="mt-2 text-xs font-medium text-gray-400 dark:text-gray-500 skeleton rounded-full px-3 py-1"> &nbsp; </span>
+              </div>
+
+              <div class="my-4 border-t border-gray-100 dark:border-white/5"></div>
+
+              <div class="flex flex-col items-center">
+                <p id="quoteSource" class="text-sm font-medium leading-relaxed text-gray-600 dark:text-[#c8a992] text-center skeleton rounded-lg px-2 py-2 w-full">
+                  &nbsp;
+                </p>
+
+                <div class="mt-3">
+                  <button id="refreshQuote" type="button" class="text-xs font-medium text-primary hover:text-primary-dark transition-colors flex items-center gap-1">
+                    <span class="material-symbols-outlined text-sm">refresh</span>
+                    <span id="labelChangeQuote">تغيير الاقتباس</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Overview -->
+        <section class="px-4 pt-4">
+          <div class="mb-4 flex items-center justify-between">
+            <h2 class="text-lg font-bold text-gray-900 dark:text-white" id="labelOverview">نظرة عامة</h2>
+            <button id="viewAllBtn" type="button" class="text-xs font-bold text-primary hover:text-primary/80 transition-colors">
+              <span id="labelViewAll">عرض الكل</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3">
+            <!-- Notes -->
+            <button type="button" class="group flex flex-col items-center justify-center rounded-2xl bg-white dark:bg-surface-dark p-4 shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5 hover:shadow-md transition-all duration-300 hover:-translate-y-1" data-jump="notesPage">
+              <div class="flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary/20 mb-2">
+                <span class="material-symbols-outlined text-2xl">description</span>
+              </div>
+              <div class="text-center">
+                <p class="text-2xl font-bold text-gray-900 dark:text-white" id="overviewNotesCount">0</p>
+                <p class="text-xs font-medium text-gray-500 dark:text-[#c8a992] mt-1" id="labelNotes">ملاحظات</p>
+              </div>
+            </button>
+
+            <!-- Ideas -->
+            <button type="button" class="group flex flex-col items-center justify-center rounded-2xl bg-white dark:bg-surface-dark p-4 shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5 hover:shadow-md transition-all duration-300 hover:-translate-y-1" data-jump="ideasPage">
+              <div class="flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary/20 mb-2">
+                <span class="material-symbols-outlined text-2xl">lightbulb</span>
+              </div>
+              <div class="text-center">
+                <p class="text-2xl font-bold text-gray-900 dark:text-white" id="overviewIdeasCount">0</p>
+                <p class="text-xs font-medium text-gray-500 dark:text-[#c8a992] mt-1" id="labelIdeas">أفكار</p>
+              </div>
+            </button>
+
+            <!-- Tasks -->
+            <button type="button" class="group flex flex-col items-center justify-center rounded-2xl bg-white dark:bg-surface-dark p-4 shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5 hover:shadow-md transition-all duration-300 hover:-translate-y-1" data-jump="tasksPage">
+              <div class="flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary/20 mb-2">
+                <span class="material-symbols-outlined text-2xl">task_alt</span>
+              </div>
+              <div class="text-center">
+                <p class="text-2xl font-bold text-gray-900 dark:text-white" id="overviewTasksCount">0</p>
+                <p class="text-xs font-medium text-gray-500 dark:text-[#c8a992] mt-1" id="labelTasks">مهام</p>
+              </div>
+            </button>
+
+            <!-- Paths -->
+            <button type="button" class="group flex flex-col items-center justify-center rounded-2xl bg-white dark:bg-surface-dark p-4 shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5 hover:shadow-md transition-all duration-300 hover:-translate-y-1" data-jump="pathsPage">
+              <div class="flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary/20 mb-2">
+                <span class="material-symbols-outlined text-2xl">route</span>
+              </div>
+              <div class="text-center">
+                <p class="text-2xl font-bold text-gray-900 dark:text-white" id="overviewPathsCount">0</p>
+                <p class="text-xs font-medium text-gray-500 dark:text-[#c8a992] mt-1" id="labelPaths">مسارات</p>
+              </div>
+            </button>
+
+            <!-- Sessions -->
+            <div class="group flex flex-col items-center justify-center rounded-2xl bg-white dark:bg-surface-dark p-4 shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5">
+              <div class="flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary/20 mb-2">
+                <span class="material-symbols-outlined text-2xl">timer</span>
+              </div>
+              <div class="text-center">
+                <p class="text-2xl font-bold text-gray-900 dark:text-white" id="overviewSessionsCount">0</p>
+                <p class="text-xs font-medium text-gray-500 dark:text-[#c8a992] mt-1" id="labelSessions">جلسات</p>
+              </div>
+            </div>
+
+            <!-- Productivity -->
+            <div class="group flex flex-col items-center justify-center rounded-2xl bg-white dark:bg-surface-dark p-4 shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5">
+              <div class="flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary/20 mb-2">
+                <span class="material-symbols-outlined text-2xl">trending_up</span>
+              </div>
+              <div class="text-center">
+                <p class="text-2xl font-bold text-gray-900 dark:text-white" id="overviewProductivity">0%</p>
+                <p class="text-xs font-medium text-gray-500 dark:text-[#c8a992] mt-1" id="labelProductivity">إنتاجية</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Year end stats -->
+        <section class="px-4 pt-6 pb-6">
+          <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4" id="labelYearStats">إحصائيات الوقت المتبقي في السنة</h3>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="rounded-xl bg-white dark:bg-surface-dark p-4 text-center shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5">
+              <span class="material-symbols-outlined text-primary block mb-2">schedule</span>
+              <span class="text-2xl font-bold text-gray-900 dark:text-white" id="hoursLeftYear">--</span>
+              <span class="text-xs text-gray-500 dark:text-[#c8a992] block mt-1" id="labelHoursLeft">ساعة متبقية</span>
+            </div>
+            <div class="rounded-xl bg-white dark:bg-surface-dark p-4 text-center shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5">
+              <span class="material-symbols-outlined text-primary block mb-2">today</span>
+              <span class="text-2xl font-bold text-gray-900 dark:text-white" id="daysLeftYear">--</span>
+              <span class="text-xs text-gray-500 dark:text-[#c8a992] block mt-1" id="labelDaysLeft">يوم متبقي</span>
+            </div>
+            <div class="rounded-xl bg-white dark:bg-surface-dark p-4 text-center shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5">
+              <span class="material-symbols-outlined text-primary block mb-2">date_range</span>
+              <span class="text-2xl font-bold text-gray-900 dark:text-white" id="weeksLeftYear">--</span>
+              <span class="text-xs text-gray-500 dark:text-[#c8a992] block mt-1" id="labelWeeksLeft">أسبوع كامل متبقي</span>
+            </div>
+            <div class="rounded-xl bg-white dark:bg-surface-dark p-4 text-center shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5">
+              <span class="material-symbols-outlined text-primary block mb-2">calendar_month</span>
+              <span class="text-2xl font-bold text-gray-900 dark:text-white" id="monthsLeftYear">--</span>
+              <span class="text-xs text-gray-500 dark:text-[#c8a992] block mt-1" id="labelMonthsLeft">شهر متبقي</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ===============================
+         Tasks page
+      ================================ -->
+      <div id="tasksPage" class="page-content">
+        <!-- Filters + Progress (sticky) -->
+        <section class="sticky top-[72px] z-20 bg-background-light/95 dark:bg-background-dark/95 backdrop-blur-sm pt-2 pb-4 px-4 border-b border-gray-200/50 dark:border-white/5">
+          <div class="flex gap-2 overflow-x-auto hide-scrollbar pb-1" id="taskFilters">
+            <button type="button" class="whitespace-nowrap rounded-full bg-primary px-5 py-2 text-xs font-bold text-white shadow-sm ring-1 ring-primary transition-colors" data-task-filter="all" id="tasksFilterAllChip">الكل</button>
+            <button type="button" class="whitespace-nowrap rounded-full bg-white dark:bg-surface-dark px-5 py-2 text-xs font-bold text-gray-600 dark:text-[#c8a992] shadow-sm ring-1 ring-gray-900/5 dark:ring-white/10 hover:bg-gray-50 dark:hover:bg-[#3d2c22] transition-colors" data-task-filter="today" id="tasksFilterTodayChip">اليوم</button>
+            <button type="button" class="whitespace-nowrap rounded-full bg-white dark:bg-surface-dark px-5 py-2 text-xs font-bold text-gray-600 dark:text-[#c8a992] shadow-sm ring-1 ring-gray-900/5 dark:ring-white/10 hover:bg-gray-50 dark:hover:bg-[#3d2c22] transition-colors" data-task-filter="priority" id="tasksFilterPriorityChip">الأولوية</button>
+            <button type="button" class="whitespace-nowrap rounded-full bg-white dark:bg-surface-dark px-5 py-2 text-xs font-bold text-gray-600 dark:text-[#c8a992] shadow-sm ring-1 ring-gray-900/5 dark:ring-white/10 hover:bg-gray-50 dark:hover:bg-[#3d2c22] transition-colors" data-task-filter="completed" id="tasksFilterCompletedChip">مكتملة</button>
+            <button type="button" class="whitespace-nowrap rounded-full bg-white dark:bg-surface-dark px-5 py-2 text-xs font-bold text-gray-600 dark:text-[#c8a992] shadow-sm ring-1 ring-gray-900/5 dark:ring-white/10 hover:bg-gray-50 dark:hover:bg-[#3d2c22] transition-colors" data-task-filter="overdue" id="tasksFilterOverdueChip">متأخرة</button>
+          </div>
+
+          <div class="mt-4 flex items-center justify-between gap-4 rounded-xl bg-white p-3 dark:bg-surface-dark shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5">
+            <div class="flex flex-col gap-1 w-full">
+              <div class="flex justify-between text-xs font-medium">
+                <span class="text-gray-500 dark:text-gray-400">إنجاز اليوم</span>
+                <span id="tasksTodayProgressText" class="text-primary font-bold">0/0</span>
+              </div>
+              <div class="relative h-1.5 w-full rounded-full bg-gray-100 dark:bg-[#473324]">
+                <div id="tasksTodayProgressBar" class="absolute right-0 top-0 h-full rounded-full bg-primary transition-all duration-500" style="width: 0%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-3 relative">
+            <span class="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500">search</span>
+            <input id="tasksSearch" type="search" placeholder="ابحث في المهام..." class="w-full rounded-2xl border-none bg-white py-3 pr-11 pl-4 text-sm font-medium shadow-sm ring-1 ring-gray-900/5 placeholder:text-gray-400 focus:ring-2 focus:ring-primary dark:bg-surface-dark dark:ring-white/5 dark:text-white dark:placeholder:text-gray-500"/>
+          </div>
+        </section>
+
+        <!-- Groups list -->
+        <main class="flex-1 px-4 space-y-6 pt-4 pb-24">
+          <div id="tasksList" class="space-y-6"></div>
+          <div id="tasksEmpty" class="hidden py-12 text-center text-sm text-gray-500 dark:text-[#c8a992]">لا توجد مهام حالياً.</div>
+        </main>
+
+        <!-- Floating add -->
+        <button id="openTaskNewBtn" class="fixed bottom-24 left-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-primary shadow-lg shadow-primary/30 transition-transform active:scale-90 hover:bg-primary/90 ring-2 ring-white dark:ring-surface-dark" aria-label="إضافة مهمة">
+          <span class="material-symbols-outlined text-3xl text-white">add</span>
+        </button>
+      </div>
+
+      <!-- ===============================
+         New Task page
+      ================================ -->
+      <div id="taskNewPage" class="page-content">
+        <main class="flex-1 px-4 py-4 space-y-6">
+          <section class="space-y-4">
+            <div class="relative">
+              <input class="peer block w-full rounded-2xl border-gray-200 bg-white px-4 py-4 text-base text-gray-900 focus:border-primary focus:ring-primary dark:border-white/5 dark:bg-surface-dark dark:text-white dark:placeholder-gray-400" id="taskTitle" placeholder=" " type="text"/>
+              <label class="absolute right-2 top-2 z-10 origin-[0] -translate-y-4 scale-75 transform bg-white px-2 text-sm text-gray-500 duration-300 peer-placeholder-shown:top-1/2 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:scale-100 peer-focus:top-2 peer-focus:-translate-y-4 peer-focus:scale-75 peer-focus:text-primary dark:bg-surface-dark dark:text-gray-400 dark:peer-focus:text-primary rtl:origin-[100%]" for="taskTitle">
+                عنوان المهمة
+              </label>
+            </div>
+            <div class="relative">
+              <textarea class="peer block w-full resize-none rounded-2xl border-gray-200 bg-white px-4 py-4 text-base text-gray-900 focus:border-primary focus:ring-primary dark:border-white/5 dark:bg-surface-dark dark:text-white dark:placeholder-gray-400" id="taskDesc" placeholder=" " rows="4"></textarea>
+              <label class="absolute right-2 top-2 z-10 origin-[0] -translate-y-4 scale-75 transform bg-white px-2 text-sm text-gray-500 duration-300 peer-placeholder-shown:top-6 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:scale-100 peer-focus:top-2 peer-focus:-translate-y-4 peer-focus:scale-75 peer-focus:text-primary dark:bg-surface-dark dark:text-gray-400 dark:peer-focus:text-primary rtl:origin-[100%]" for="taskDesc">
+                وصف المهمة (اختياري)
+              </label>
+            </div>
+          </section>
+
+          <section class="space-y-4">
+            <h3 class="text-sm font-bold text-gray-500 dark:text-[#c8a992]/80 uppercase tracking-wider px-1">الإعدادات</h3>
+
+            <div class="rounded-2xl bg-white dark:bg-surface-dark p-4 shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5">
+              <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-3">
+                  <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <span class="material-symbols-outlined">calendar_month</span>
+                  </div>
+                  <div>
+                    <p class="font-bold text-gray-900 dark:text-white">الموعد النهائي</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">حدد تاريخ ووقت التسليم</p>
+                  </div>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                  <input id="taskDueEnabled" class="sr-only peer" type="checkbox" checked />
+                  <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary"></div>
+                </label>
+              </div>
+              <div id="taskDueFields" class="grid grid-cols-2 gap-3">
+                <div class="relative">
+                  <input id="taskDate" class="block w-full rounded-xl border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 focus:border-primary focus:ring-primary dark:border-white/5 dark:bg-[#261c16] dark:text-white" type="date" />
+                </div>
+                <div class="relative">
+                  <input id="taskTime" class="block w-full rounded-xl border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 focus:border-primary focus:ring-primary dark:border-white/5 dark:bg-[#261c16] dark:text-white" type="time" />
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-white dark:bg-surface-dark p-4 shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5">
+              <div class="flex items-center gap-3 mb-3">
+                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <span class="material-symbols-outlined">flag</span>
+                </div>
+                <p class="font-bold text-gray-900 dark:text-white">الأولوية</p>
+              </div>
+              <div class="flex gap-2">
+                <label class="cursor-pointer flex-1">
+                  <input checked class="peer sr-only" name="taskPriority" type="radio" value="high" />
+                  <div class="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 py-3 text-center transition-all peer-checked:border-primary peer-checked:bg-primary/10 peer-checked:text-primary dark:border-white/10 dark:bg-[#261c16] dark:peer-checked:bg-primary/15 dark:peer-checked:text-primary">
+                    <span class="text-sm font-bold">عالية</span>
+                  </div>
+                </label>
+                <label class="cursor-pointer flex-1">
+                  <input class="peer sr-only" name="taskPriority" type="radio" value="medium" />
+                  <div class="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 py-3 text-center transition-all peer-checked:border-primary peer-checked:bg-primary/10 peer-checked:text-primary dark:border-white/10 dark:bg-[#261c16] dark:peer-checked:bg-primary/15 dark:peer-checked:text-primary">
+                    <span class="text-sm font-bold">متوسطة</span>
+                  </div>
+                </label>
+                <label class="cursor-pointer flex-1">
+                  <input class="peer sr-only" name="taskPriority" type="radio" value="low" />
+                  <div class="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 py-3 text-center transition-all peer-checked:border-primary peer-checked:bg-primary/10 peer-checked:text-primary dark:border-white/10 dark:bg-[#261c16] dark:peer-checked:bg-primary/15 dark:peer-checked:text-primary">
+                    <span class="text-sm font-bold">منخفضة</span>
+                  </div>
+                </label>
+              </div>
+            </div>
+          </section>
+          <div class="h-20"></div>
+        </main>
+
+        <div class="fixed bottom-0 left-0 right-0 z-50 flex items-center gap-4 border-t border-gray-200 bg-white/95 px-4 pb-safe pt-4 backdrop-blur-md dark:border-white/5 dark:bg-[#19120d]/95">
+          <button id="cancelTaskBtn" type="button" class="flex h-12 flex-1 items-center justify-center rounded-xl bg-gray-100 font-bold text-gray-900 transition-colors active:scale-95 hover:bg-gray-200 dark:bg-white/5 dark:text-white dark:hover:bg-white/10">
+            إلغاء
+          </button>
+          <button id="addTaskBtn" type="button" class="flex h-12 flex-[2] items-center justify-center gap-2 rounded-xl bg-primary font-bold text-white shadow-lg shadow-primary/30 transition-all active:scale-95 hover:bg-primary/90">
+            <span class="material-symbols-outlined text-[20px]">check</span>
+            حفظ المهمة
+          </button>
+        </div>
+      </div>
+
+      <!-- ===============================
+         Notes page
+      ================================ -->
+      <div id="notesPage" class="page-content">
+        <section class="px-4 pb-4 pt-2 space-y-4">
+          <div class="relative">
+            <span class="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500">search</span>
+            <input id="notesSearch" class="w-full rounded-2xl border-none bg-white py-3 pr-11 pl-4 text-sm font-medium shadow-sm ring-1 ring-gray-900/5 placeholder:text-gray-400 focus:ring-2 focus:ring-primary dark:bg-surface-dark dark:ring-white/5 dark:text-white dark:placeholder:text-gray-500" placeholder="ابحث في ملاحظاتك..." type="search"/>
+          </div>
+
+          <div class="flex gap-2 overflow-x-auto hide-scrollbar pb-1" id="noteFilters">
+            <button type="button" class="shrink-0 rounded-xl bg-primary px-5 py-2 text-xs font-bold text-white shadow-sm shadow-primary/25 transition-transform active:scale-95" data-note-filter="all" id="notesFilterAll">الكل</button>
+            <button type="button" class="shrink-0 rounded-xl bg-white px-5 py-2 text-xs font-bold text-gray-600 shadow-sm ring-1 ring-gray-900/5 transition-transform active:scale-95 dark:bg-surface-dark dark:text-[#c8a992] dark:ring-white/5" data-note-filter="personal" id="notesFilterPersonal">شخصي</button>
+            <button type="button" class="shrink-0 rounded-xl bg-white px-5 py-2 text-xs font-bold text-gray-600 shadow-sm ring-1 ring-gray-900/5 transition-transform active:scale-95 dark:bg-surface-dark dark:text-[#c8a992] dark:ring-white/5" data-note-filter="work" id="notesFilterWork">عمل</button>
+            <button type="button" class="shrink-0 rounded-xl bg-white px-5 py-2 text-xs font-bold text-gray-600 shadow-sm ring-1 ring-gray-900/5 transition-transform active:scale-95 dark:bg-surface-dark dark:text-[#c8a992] dark:ring-white/5" data-note-filter="ideas" id="notesFilterIdeas">أفكار</button>
+            <button type="button" class="shrink-0 rounded-xl bg-white px-5 py-2 text-xs font-bold text-gray-600 shadow-sm ring-1 ring-gray-900/5 transition-transform active:scale-95 dark:bg-surface-dark dark:text-[#c8a992] dark:ring-white/5" data-note-filter="lists" id="notesFilterLists">قوائم</button>
+            <button type="button" class="shrink-0 rounded-xl bg-white px-5 py-2 text-xs font-bold text-gray-600 shadow-sm ring-1 ring-gray-900/5 transition-transform active:scale-95 dark:bg-surface-dark dark:text-[#c8a992] dark:ring-white/5" data-note-filter="general" id="notesFilterGeneral">عام</button>
+          </div>
+        </section>
+
+        <section class="flex-1 px-4 pb-24">
+          <div id="notesMasonry" class="columns-2 gap-4 space-y-4"></div>
+          <div id="notesEmpty" class="hidden py-12 text-center text-sm text-gray-500 dark:text-[#c8a992]">لا توجد ملاحظات بعد.</div>
+        </section>
+
+        <button id="openNoteEditorBtn" class="fixed bottom-24 left-6 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white shadow-lg shadow-primary/40 transition-transform hover:scale-105 active:scale-95 ring-2 ring-white dark:ring-[#211811]" aria-label="إضافة ملاحظة">
+          <span class="material-symbols-outlined text-3xl">add</span>
+        </button>
+      </div>
+
+      <!-- ===============================
+         Note Editor page
+      ================================ -->
+      <div id="noteEditorPage" class="page-content">
+        <main class="flex-1 px-4 py-4 pb-28 space-y-6">
+          <div class="flex items-center justify-between">
+            <button id="noteEditorBackBtn" type="button" class="group flex h-10 w-10 items-center justify-center rounded-full bg-white dark:bg-surface-dark shadow-sm transition-transform active:scale-95 border border-gray-100 dark:border-transparent" aria-label="رجوع">
+              <span class="material-symbols-outlined text-gray-600 dark:text-[#c8a992] group-hover:text-primary transition-colors">arrow_forward</span>
+            </button>
+            <div class="flex flex-col items-center">
+              <h2 class="text-base font-bold text-gray-900 dark:text-white">ملاحظة</h2>
+              <p id="noteEditorMeta" class="text-[10px] text-gray-400 dark:text-gray-500"></p>
+            </div>
+            <button id="noteEditorDeleteBtn" type="button" class="group flex h-10 w-10 items-center justify-center rounded-full bg-white dark:bg-surface-dark shadow-sm transition-transform active:scale-95 border border-gray-100 dark:border-transparent" aria-label="حذف">
+              <span class="material-symbols-outlined text-gray-600 dark:text-[#c8a992] group-hover:text-primary transition-colors">delete</span>
+            </button>
+          </div>
+
+          <div class="space-y-4">
+            <input id="noteEditorTitle" type="text" placeholder="عنوان الملاحظة" class="w-full rounded-2xl border-gray-200 bg-white px-4 py-4 text-base text-gray-900 focus:border-primary focus:ring-primary dark:border-white/5 dark:bg-surface-dark dark:text-white dark:placeholder-gray-400" />
+
+            <select id="noteEditorCategory" class="w-full rounded-2xl border-gray-200 bg-white px-4 py-4 text-base text-gray-900 focus:border-primary focus:ring-primary dark:border-white/5 dark:bg-surface-dark dark:text-white">
+              <option value="general">عام</option>
+              <option value="personal">شخصي</option>
+              <option value="work">عمل</option>
+              <option value="ideas">أفكار</option>
+              <option value="lists">قوائم</option>
+            </select>
+
+            <textarea id="noteEditorContent" rows="12" placeholder="اكتب ملاحظتك..." class="w-full resize-none rounded-2xl border-gray-200 bg-white px-4 py-4 text-base text-gray-900 focus:border-primary focus:ring-primary dark:border-white/5 dark:bg-surface-dark dark:text-white dark:placeholder-gray-400"></textarea>
+          </div>
+        </main>
+
+        <div class="fixed bottom-0 left-0 right-0 z-50 flex items-center gap-4 border-t border-gray-200 bg-white/95 px-4 pb-safe pt-4 backdrop-blur-md dark:border-white/5 dark:bg-[#19120d]/95">
+          <button id="noteEditorCancelBtn" type="button" class="flex h-12 flex-1 items-center justify-center rounded-xl bg-gray-100 font-bold text-gray-900 transition-colors active:scale-95 hover:bg-gray-200 dark:bg-white/5 dark:text-white dark:hover:bg-white/10">إلغاء</button>
+          <button id="noteEditorSaveBtn" type="button" class="flex h-12 flex-[2] items-center justify-center gap-2 rounded-xl bg-primary font-bold text-white shadow-lg shadow-primary/30 transition-all active:scale-95 hover:bg-primary/90">
+            <span class="material-symbols-outlined text-[20px]">check</span>
+            حفظ
+          </button>
+        </div>
+      </div>
+
+      <!-- ===============================
+         Ideas page
+      ================================ -->
+      <div id="ideasPage" class="page-content">
+        <main class="flex-1 px-4 py-4 pb-24 space-y-6">
+          <!-- Add idea -->
+          <section class="rounded-2xl bg-white dark:bg-surface-dark p-4 shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5">
+            <div class="flex items-center gap-3 mb-4">
+              <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <span class="material-symbols-outlined">lightbulb</span>
+              </div>
+              <div>
+                <h3 class="text-base font-extrabold text-gray-900 dark:text-white">فكرة جديدة</h3>
+                <p class="text-xs text-gray-500 dark:text-[#c8a992]">اكتب فكرة سريعة... ويمكن لـ AI تحويلها لخطة (اختياري).</p>
+              </div>
+            </div>
+
+            <textarea id="ideaInput" rows="3" placeholder="اكتب فكرة جديدة..." class="w-full resize-none rounded-2xl border-gray-200 bg-gray-50 px-4 py-4 text-sm text-gray-900 focus:border-primary focus:ring-primary dark:border-white/10 dark:bg-[#261c16] dark:text-white dark:placeholder-gray-400"></textarea>
+
+            <div class="mt-3 flex items-center justify-between gap-3">
+              <span id="ideaCharCount" class="text-[10px] text-gray-400 dark:text-gray-500">0/280</span>
+              <button id="saveIdeaBtn" type="button" class="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white shadow-sm shadow-primary/25 transition-transform active:scale-95 hover:bg-primary/90">
+                <span class="material-symbols-outlined text-[20px]">add</span>
+                إضافة فكرة
+              </button>
+            </div>
+          </section>
+
+          <!-- Search -->
+          <section class="space-y-3">
+            <div class="relative">
+              <span class="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500">search</span>
+              <input id="ideasSearch" type="search" placeholder="ابحث في أفكارك..." class="w-full rounded-2xl border-none bg-white py-3 pr-11 pl-4 text-sm font-medium shadow-sm ring-1 ring-gray-900/5 placeholder:text-gray-400 focus:ring-2 focus:ring-primary dark:bg-surface-dark dark:ring-white/5 dark:text-white dark:placeholder:text-gray-500"/>
+            </div>
+
+            <div class="flex gap-2 overflow-x-auto hide-scrollbar pb-1" id="ideaFilters">
+              <button type="button" class="shrink-0 rounded-xl bg-primary px-5 py-2 text-xs font-bold text-white shadow-sm shadow-primary/25 transition-transform active:scale-95" data-idea-filter="all" id="ideasFilterAll">الكل</button>
+              <button type="button" class="shrink-0 rounded-xl bg-white px-5 py-2 text-xs font-bold text-gray-600 shadow-sm ring-1 ring-gray-900/5 transition-transform active:scale-95 dark:bg-surface-dark dark:text-[#c8a992] dark:ring-white/5" data-idea-filter="new" id="ideasFilterNew">جديدة</button>
+              <button type="button" class="shrink-0 rounded-xl bg-white px-5 py-2 text-xs font-bold text-gray-600 shadow-sm ring-1 ring-gray-900/5 transition-transform active:scale-95 dark:bg-surface-dark dark:text-[#c8a992] dark:ring-white/5" data-idea-filter="in_progress" id="ideasFilterInProgress">قيد التنفيذ</button>
+              <button type="button" class="shrink-0 rounded-xl bg-white px-5 py-2 text-xs font-bold text-gray-600 shadow-sm ring-1 ring-gray-900/5 transition-transform active:scale-95 dark:bg-surface-dark dark:text-[#c8a992] dark:ring-white/5" data-idea-filter="postponed" id="ideasFilterPostponed">مؤجلة</button>
+              <button type="button" class="shrink-0 rounded-xl bg-white px-5 py-2 text-xs font-bold text-gray-600 shadow-sm ring-1 ring-gray-900/5 transition-transform active:scale-95 dark:bg-surface-dark dark:text-[#c8a992] dark:ring-white/5" data-idea-filter="done" id="ideasFilterDone">مكتملة</button>
+            </div>
+          </section>
+
+          <!-- Ideas list -->
+          <section class="space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-gray-500 dark:text-[#c8a992]/80">أفكارك</h3>
+              <span id="ideasCountPill" class="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">0</span>
+            </div>
+            <div id="ideasList" class="space-y-3"></div>
+            <div id="ideasEmpty" class="hidden py-12 text-center text-sm text-gray-500 dark:text-[#c8a992]">لا توجد أفكار بعد.</div>
+          </section>
+        </main>
+
+        <!-- AI Plan Modal -->
+        <div id="aiPlanModal" class="hidden fixed inset-0 z-50" role="dialog" aria-modal="true">
+          <div class="absolute inset-0 bg-black/40"></div>
+          <div class="relative mx-auto mt-20 max-w-md px-4">
+            <div class="rounded-2xl bg-white dark:bg-surface-dark p-4 shadow-lg ring-1 ring-gray-900/5 dark:ring-white/5">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <h4 class="text-lg font-extrabold text-gray-900 dark:text-white">خطة من AI</h4>
+                  <p id="aiPlanSubtitle" class="text-xs text-gray-500 dark:text-[#c8a992] mt-1"></p>
+                </div>
+                <button id="aiPlanCloseBtn" type="button" class="flex h-10 w-10 items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-white/5" aria-label="إغلاق">
+                  <span class="material-symbols-outlined text-gray-500 dark:text-gray-400">close</span>
+                </button>
+              </div>
+
+              <pre id="aiPlanText" class="mt-4 whitespace-pre-wrap text-sm text-gray-800 dark:text-gray-200 max-h-[50vh] overflow-auto"></pre>
+
+              <div class="mt-4 flex gap-2">
+                <button id="aiPlanSaveAsNoteBtn" type="button" class="flex-1 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-white shadow-sm shadow-primary/25 transition-transform active:scale-95 hover:bg-primary/90">حفظ كملاحظة</button>
+                <button id="aiPlanCopyBtn" type="button" class="rounded-xl bg-gray-100 px-4 py-3 text-sm font-bold text-gray-900 transition-transform active:scale-95 hover:bg-gray-200 dark:bg-white/5 dark:text-white dark:hover:bg-white/10">نسخ</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===============================
+         Paths page
+      ================================ -->
+      <div id="pathsPage" class="page-content">
+        <main class="flex-1 px-4 pt-2 pb-24">
+          <button id="openNewPathBtn" type="button" class="mb-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-primary p-4 text-white shadow-lg shadow-primary/25 transition-transform active:scale-95 hover:shadow-xl hover:bg-primary/90">
+            <span class="material-symbols-outlined text-2xl">add_circle</span>
+            <span class="text-base font-bold">بدء مسار جديد</span>
+          </button>
+
+          <div class="mb-4 relative">
+            <span class="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500">search</span>
+            <input id="pathsSearch" type="search" placeholder="بحث في المسارات..." class="w-full rounded-2xl border-none bg-white py-3 pr-11 pl-4 text-sm font-medium shadow-sm ring-1 ring-gray-900/5 placeholder:text-gray-400 focus:ring-2 focus:ring-primary dark:bg-surface-dark dark:ring-white/5 dark:text-white dark:placeholder:text-gray-500"/>
+          </div>
+
+          <div class="mb-6 flex gap-3 overflow-x-auto pb-2 hide-scrollbar" id="pathFilters">
+            <button type="button" class="whitespace-nowrap rounded-full bg-primary px-5 py-2 text-xs font-bold text-white shadow-sm transition-colors" data-path-filter="all" id="pathsFilterAll">الكل</button>
+            <button type="button" class="whitespace-nowrap rounded-full bg-white px-5 py-2 text-xs font-bold text-gray-600 ring-1 ring-gray-200 transition-colors dark:bg-surface-dark dark:text-gray-300 dark:ring-white/10 hover:bg-gray-50 dark:hover:bg-white/5" data-path-filter="active" id="pathsFilterActive">قيد التنفيذ</button>
+            <button type="button" class="whitespace-nowrap rounded-full bg-white px-5 py-2 text-xs font-bold text-gray-600 ring-1 ring-gray-200 transition-colors dark:bg-surface-dark dark:text-gray-300 dark:ring-white/10 hover:bg-gray-50 dark:hover:bg-white/5" data-path-filter="completed" id="pathsFilterCompleted">مكتمل</button>
+            <button type="button" class="whitespace-nowrap rounded-full bg-white px-5 py-2 text-xs font-bold text-gray-600 ring-1 ring-gray-200 transition-colors dark:bg-surface-dark dark:text-gray-300 dark:ring-white/10 hover:bg-gray-50 dark:hover:bg-white/5" data-path-filter="favorite" id="pathsFilterFavorite">المفضلة</button>
+          </div>
+
+          <div class="mb-4 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-gray-500 dark:text-[#c8a992]/80">مساراتك</h3>
+            <span id="pathsCountPill" class="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">0</span>
+          </div>
+
+          <div id="pathsList" class="flex flex-col gap-4"></div>
+          <div id="pathsEmpty" class="hidden py-12 text-center text-sm text-gray-500 dark:text-[#c8a992]">لا توجد مسارات بعد.</div>
+        </main>
+
+        <!-- Create Path Modal -->
+        <div id="pathCreateModal" class="hidden fixed inset-0 z-50" role="dialog" aria-modal="true">
+          <div class="absolute inset-0 bg-black/40"></div>
+          <div class="relative mx-auto mt-16 max-w-md px-4">
+            <div class="rounded-2xl bg-white dark:bg-surface-dark p-4 shadow-lg ring-1 ring-gray-900/5 dark:ring-white/5">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <h3 class="text-lg font-extrabold text-gray-900 dark:text-white">مسار جديد</h3>
+                  <p class="text-xs text-gray-500 dark:text-[#c8a992] mt-1">أنشئ مساراً لتتبع التقدم والخطوات.</p>
+                </div>
+                <button id="closePathCreateModalBtn" type="button" class="flex h-10 w-10 items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-white/5" aria-label="إغلاق">
+                  <span class="material-symbols-outlined text-gray-500 dark:text-gray-400">close</span>
+                </button>
+              </div>
+
+              <div class="mt-4 space-y-3">
+                <input type="text" id="pathName" placeholder="اسم المسار" class="w-full rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#261c16] px-4 py-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"/>
+                <textarea id="pathDescription" placeholder="وصف المسار والأهداف..." rows="3" class="w-full rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#261c16] px-4 py-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all resize-none"></textarea>
+
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-medium text-gray-500 dark:text-[#c8a992] mb-1">تاريخ البدء</label>
+                    <input type="date" id="pathStartDate" class="w-full rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#261c16] px-4 py-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"/>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-gray-500 dark:text-[#c8a992] mb-1">تاريخ الانتهاء المتوقع</label>
+                    <input type="date" id="pathEndDate" class="w-full rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#261c16] px-4 py-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"/>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-medium text-gray-500 dark:text-[#c8a992] mb-1">نسبة التقدم</label>
+                    <input type="range" id="pathProgress" min="0" max="100" value="0" class="w-full"/>
+                    <div class="text-xs text-gray-500 dark:text-[#c8a992] mt-1"><span id="pathProgressValue">0%</span></div>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-gray-500 dark:text-[#c8a992] mb-1">الحالة</label>
+                    <select id="pathStatus" class="w-full rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#261c16] px-4 py-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all">
+                      <option value="active">قيد التنفيذ</option>
+                      <option value="paused">متوقف</option>
+                      <option value="completed">مكتمل</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="flex gap-2 pt-2">
+                  <button id="resetPathBtn" type="button" class="flex-1 rounded-xl bg-gray-100 px-4 py-3 text-sm font-bold text-gray-900 transition-transform active:scale-95 hover:bg-gray-200 dark:bg-white/5 dark:text-white dark:hover:bg-white/10">إلغاء</button>
+                  <button id="savePathBtn" type="button" class="flex-[2] rounded-xl bg-primary px-4 py-3 text-sm font-bold text-white shadow-sm shadow-primary/25 transition-transform active:scale-95 hover:bg-primary/90">حفظ المسار</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===============================
+         Path details page
+      ================================ -->
+      <div id="pathDetailPage" class="page-content">
+        <main class="flex-1 px-4 pb-24 pt-4">
+          <div class="flex items-center justify-between mb-4">
+            <button id="pathDetailBackBtn" type="button" class="group flex h-10 w-10 items-center justify-center rounded-full bg-white dark:bg-surface-dark shadow-sm transition-transform active:scale-95 border border-gray-100 dark:border-transparent">
+              <span class="material-symbols-outlined text-gray-600 dark:text-[#c8a992] group-hover:text-primary transition-colors">arrow_forward</span>
+            </button>
+            <h2 class="text-base font-bold text-gray-900 dark:text-white">تفاصيل المسار</h2>
+            <button id="pathDetailDeleteBtn" type="button" class="group flex h-10 w-10 items-center justify-center rounded-full bg-white dark:bg-surface-dark shadow-sm transition-transform active:scale-95 border border-gray-100 dark:border-transparent" aria-label="حذف">
+              <span class="material-symbols-outlined text-gray-600 dark:text-[#c8a992] group-hover:text-primary transition-colors">delete</span>
+            </button>
+          </div>
+
+          <section class="mb-6 relative overflow-hidden rounded-3xl bg-surface-light dark:bg-surface-dark shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5 p-6">
+            <div class="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-primary/10 blur-3xl"></div>
+            <div class="relative z-10">
+              <div class="flex items-start justify-between mb-2">
+                <span id="pathDetailStatusBadge" class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">
+                  <span class="material-symbols-outlined text-[14px]">route</span>
+                  <span id="pathDetailStatusText">—</span>
+                </span>
+                <button id="pathDetailEditBtn" type="button" class="text-gray-400 hover:text-primary dark:text-[#c8a992] transition-colors" aria-label="تعديل">
+                  <span class="material-symbols-outlined">edit</span>
+                </button>
+              </div>
+              <h3 id="pathDetailTitle" class="text-2xl font-extrabold text-gray-900 dark:text-white mb-2">—</h3>
+              <p id="pathDetailDescription" class="text-sm text-gray-500 dark:text-[#c8a992]/80 leading-relaxed mb-6">—</p>
+
+              <div class="flex flex-col gap-2">
+                <div class="flex justify-between items-end mb-1">
+                  <span class="text-xs font-bold text-gray-400 dark:text-[#c8a992]/60">التقدم الكلي</span>
+                  <div class="flex items-baseline gap-1">
+                    <span id="pathDetailProgressPct" class="text-2xl font-bold text-primary">0%</span>
+                    <span class="text-xs text-gray-400 dark:text-gray-500">مكتمل</span>
+                  </div>
+                </div>
+                <div class="relative h-3 w-full rounded-full bg-gray-100 dark:bg-[#473324]">
+                  <div id="pathDetailProgressBar" class="absolute right-0 top-0 h-full rounded-full bg-primary transition-all duration-500" style="width: 0%;"></div>
+                </div>
+                <div class="flex justify-between text-[10px] text-gray-400 dark:text-gray-500 mt-1">
+                  <span id="pathDetailStart">البداية: —</span>
+                  <span id="pathDetailEnd">الموعد النهائي: —</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <div class="grid grid-cols-2 gap-3 mb-6">
+            <div class="flex items-center gap-3 rounded-2xl bg-white dark:bg-surface-dark p-4 shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5">
+              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <span class="material-symbols-outlined">checklist</span>
+              </div>
+              <div>
+                <p id="pathDetailStepsStat" class="text-lg font-bold text-gray-900 dark:text-white">0/0</p>
+                <p class="text-xs font-medium text-gray-500 dark:text-[#c8a992]">خطوات منجزة</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 rounded-2xl bg-white dark:bg-surface-dark p-4 shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5">
+              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <span class="material-symbols-outlined">schedule</span>
+              </div>
+              <div>
+                <p id="pathDetailLastActivity" class="text-lg font-bold text-gray-900 dark:text-white">—</p>
+                <p class="text-xs font-medium text-gray-500 dark:text-[#c8a992]">آخر نشاط</p>
+              </div>
+            </div>
+          </div>
+
+          <section>
+            <div class="flex items-center justify-between mb-4">
+              <h4 class="text-lg font-bold text-gray-900 dark:text-white">خطوات المسار</h4>
+              <button id="addPathStepBtn" type="button" class="flex items-center gap-1 text-xs font-bold text-primary hover:text-primary/80 transition-colors bg-primary/10 px-3 py-1.5 rounded-lg">
+                <span class="material-symbols-outlined text-sm">add</span>
+                إضافة خطوة
+              </button>
+            </div>
+            <div id="pathStepsList" class="space-y-3"></div>
+            <div id="pathStepsEmpty" class="hidden py-12 text-center text-sm text-gray-500 dark:text-[#c8a992]">لا توجد خطوات بعد.</div>
+          </section>
+        </main>
+
+        <!-- Step modal -->
+        <div id="pathStepModal" class="hidden fixed inset-0 z-50" role="dialog" aria-modal="true">
+          <div class="absolute inset-0 bg-black/40"></div>
+          <div class="relative mx-auto mt-20 max-w-md px-4">
+            <div class="rounded-2xl bg-white dark:bg-surface-dark p-4 shadow-lg ring-1 ring-gray-900/5 dark:ring-white/5">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <h4 class="text-lg font-extrabold text-gray-900 dark:text-white">إضافة خطوة</h4>
+                  <p class="text-xs text-gray-500 dark:text-[#c8a992] mt-1">أضف خطوة صغيرة قابلة للإنجاز.</p>
+                </div>
+                <button id="closePathStepModalBtn" type="button" class="flex h-10 w-10 items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-white/5" aria-label="إغلاق">
+                  <span class="material-symbols-outlined text-gray-500 dark:text-gray-400">close</span>
+                </button>
+              </div>
+
+              <div class="mt-4 space-y-3">
+                <input id="pathStepTitle" type="text" placeholder="عنوان الخطوة" class="w-full rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#261c16] px-4 py-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"/>
+                <textarea id="pathStepDescription" rows="3" placeholder="وصف (اختياري)" class="w-full resize-none rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#261c16] px-4 py-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"></textarea>
+                <input id="pathStepResource" type="url" placeholder="رابط مصدر (اختياري)" class="w-full rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#261c16] px-4 py-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"/>
+                <div class="flex gap-2 pt-2">
+                  <button id="cancelPathStepBtn" type="button" class="flex-1 rounded-xl bg-gray-100 px-4 py-3 text-sm font-bold text-gray-900 transition-transform active:scale-95 hover:bg-gray-200 dark:bg-white/5 dark:text-white dark:hover:bg-white/10">إلغاء</button>
+                  <button id="savePathStepBtn" type="button" class="flex-[2] rounded-xl bg-primary px-4 py-3 text-sm font-bold text-white shadow-sm shadow-primary/25 transition-transform active:scale-95 hover:bg-primary/90">حفظ</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="fixed bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-white via-white/95 to-transparent dark:from-[#211811] dark:via-[#211811]/95 z-40 pb-safe">
+          <button id="startPathSessionBtn" type="button" class="w-full flex items-center justify-center gap-2 rounded-2xl bg-primary hover:bg-primary/90 text-white py-4 font-bold shadow-lg shadow-primary/20 transition-all active:scale-[0.98]">
+            <span class="material-symbols-outlined">play_arrow</span>
+            بدء جلسة تعلم
+          </button>
+        </div>
+      </div>
+
+      <!-- ===============================
+         Notifications page
+      ================================ -->
+      <div id="notificationsPage" class="page-content">
+        <section class="px-4 pt-4">
+          <div class="mb-6 flex items-start justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold text-gray-900 dark:text-white" id="notificationsTitle">الإشعارات</h2>
+              <p class="text-sm text-gray-500 dark:text-[#c8a992]" id="notificationsSubtitle">تنبيهات داخل التطبيق + إشعارات النظام (المتصفح/الهاتف)</p>
+            </div>
+
+            <button id="clearNotificationsBtn" type="button" class="shrink-0 rounded-xl bg-primary/10 px-4 py-2 text-xs font-bold text-primary transition active:scale-95 hover:bg-primary/20">
+              حذف الكل
+            </button>
+          </div>
+
+          <div class="mb-4 grid grid-cols-2 gap-3">
+            <button id="markAllReadBtn" type="button" class="rounded-xl bg-white dark:bg-surface-dark px-4 py-3 text-xs font-bold text-gray-700 dark:text-[#c8a992] ring-1 ring-gray-900/5 dark:ring-white/5 transition active:scale-95 hover:bg-gray-50 dark:hover:bg-white/5">
+              تحديد الكل كمقروء
+            </button>
+            <button id="testNotificationBtn" type="button" class="rounded-xl bg-primary px-4 py-3 text-xs font-bold text-white shadow-sm shadow-primary/20 transition active:scale-95 hover:bg-primary-dark">
+              إشعار تجريبي
+            </button>
+          </div>
+
+          <div id="notificationsList" class="space-y-3"></div>
+
+          <div class="mt-6 rounded-2xl bg-white dark:bg-surface-dark p-4 text-xs text-gray-600 dark:text-[#c8a992] ring-1 ring-gray-900/5 dark:ring-white/5">
+            <p class="font-bold text-gray-900 dark:text-white mb-1">ملاحظة</p>
+            <p>
+              لإظهار إشعارات النظام على الهاتف: استخدم HTTPS، ويفضّل تثبيت التطبيق كـ PWA.
+              على iOS يلزم "Add to Home Screen" (Safari) ودعم Web Push حسب إصدار iOS.
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <!-- ===============================
+         Settings page
+      ================================ -->
+      <div id="settingsPage" class="page-content">
+        <section class="px-4 pt-4 pb-8 space-y-6">
+          <div>
+            <h2 class="text-xl font-bold text-gray-900 dark:text-white" id="settingsTitle">الإعدادات</h2>
+            <p class="text-sm text-gray-500 dark:text-[#c8a992]" id="settingsSubtitle">تحكم في المظهر، الإشعارات، النسخ الاحتياطي، والمزامنة.</p>
+          </div>
+
+          <!-- Appearance -->
+          <div class="rounded-2xl bg-white dark:bg-surface-dark p-4 shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5">
+            <h3 class="font-bold text-gray-900 dark:text-white mb-3" id="settingsAppearanceTitle">المظهر</h3>
+            <div class="flex gap-2">
+              <button id="lightModeBtn" type="button" class="flex-1 rounded-xl border border-gray-200 dark:border-white/10 p-3 text-center transition hover:bg-gray-50 dark:hover:bg-white/5">
+                <span class="material-symbols-outlined block mb-1 text-primary">light_mode</span>
+                <span class="text-xs font-medium" id="labelLightMode">فاتح</span>
+              </button>
+              <button id="darkModeBtn" type="button" class="flex-1 rounded-xl border border-gray-200 dark:border-white/10 p-3 text-center transition hover:bg-gray-50 dark:hover:bg-white/5">
+                <span class="material-symbols-outlined block mb-1 text-primary">dark_mode</span>
+                <span class="text-xs font-medium" id="labelDarkMode">داكن</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Personal -->
+          <div class="rounded-2xl bg-white dark:bg-surface-dark p-4 shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5">
+            <h3 class="font-bold text-gray-900 dark:text-white mb-3" id="settingsPersonalTitle">المعلومات الشخصية</h3>
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-medium text-gray-500 dark:text-[#c8a992] mb-1" id="labelUserName">الاسم</label>
+                <input type="text" id="userName" value="" class="w-full rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#261c16] px-4 py-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"/>
+              </div>
+
+              <button id="openBirthFromSettings" type="button" class="w-full rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#261c16] px-4 py-3 text-sm text-gray-900 dark:text-white text-right transition hover:bg-gray-100 dark:hover:bg-white/5">
+                <div class="flex justify-between items-center">
+                  <span id="labelBirthDate">تاريخ الميلاد</span>
+                  <span class="text-gray-500 dark:text-[#c8a992]" id="birthDateSummary">—</span>
+                </div>
+              </button>
+
+              <div>
+                <label class="block text-xs font-medium text-gray-500 dark:text-[#c8a992] mb-1" id="labelLanguage">اللغة</label>
+                <select id="languageSelect" class="w-full rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#261c16] px-4 py-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all">
+                  <option value="ar">العربية</option>
+                  <option value="en">English</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Updates / Notifications -->
+          <div class="rounded-2xl bg-white dark:bg-surface-dark p-4 shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5">
+            <h3 class="font-bold text-gray-900 dark:text-white mb-3" id="settingsUpdatesTitle">التحديثات والإشعارات</h3>
+            <div class="space-y-3">
+              <label class="flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-sm font-bold text-gray-900 dark:text-white" id="labelAutoRefresh">التحديث التلقائي</p>
+                  <p class="text-xs text-gray-500 dark:text-[#c8a992]">للآيات والاقتباسات</p>
+                </div>
+                <input type="checkbox" id="autoUpdate" class="rounded border-gray-300 text-primary focus:ring-primary" checked>
+              </label>
+
+              <label class="flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-sm font-bold text-gray-900 dark:text-white" id="labelEnableNotifications">تفعيل الإشعارات</p>
+                  <p class="text-xs text-gray-500 dark:text-[#c8a992]">داخل التطبيق وإشعارات النظام</p>
+                </div>
+                <input type="checkbox" id="notificationsEnabled" class="rounded border-gray-300 text-primary focus:ring-primary" checked>
+              </label>
+
+              <button id="requestPermissionBtn" type="button" class="w-full rounded-xl bg-primary/10 px-4 py-3 text-xs font-bold text-primary transition active:scale-95 hover:bg-primary/20">
+                طلب صلاحية إشعارات النظام
+              </button>
+            </div>
+          </div>
+
+          <!-- Google Drive Backup -->
+          <div class="rounded-2xl bg-white dark:bg-surface-dark p-4 shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5">
+            <div class="flex items-start justify-between gap-3 mb-3">
+              <div>
+                <h3 class="font-bold text-gray-900 dark:text-white">Google Drive</h3>
+                <p class="text-xs text-gray-500 dark:text-[#c8a992]">نسخ احتياطي واستعادة بياناتك (JSON) داخل appDataFolder</p>
+              </div>
+              <span id="googleDriveStatus" class="text-[10px] font-bold text-gray-500 dark:text-[#c8a992] bg-gray-100 dark:bg-[#261c16] px-2 py-1 rounded-full">غير متصل</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <button id="googleConnectBtn" type="button" class="rounded-xl bg-primary px-4 py-3 text-xs font-bold text-white transition active:scale-95 hover:bg-primary-dark">
+                تسجيل الدخول
+              </button>
+              <button id="googleDisconnectBtn" type="button" class="rounded-xl bg-white dark:bg-[#261c16] px-4 py-3 text-xs font-bold text-gray-700 dark:text-[#c8a992] ring-1 ring-gray-900/5 dark:ring-white/5 transition active:scale-95 hover:bg-gray-50 dark:hover:bg-white/5">
+                تسجيل الخروج
+              </button>
+              <button id="googleBackupBtn" type="button" class="rounded-xl bg-primary/10 px-4 py-3 text-xs font-bold text-primary transition active:scale-95 hover:bg-primary/20">
+                نسخ احتياطي الآن
+              </button>
+              <button id="googleRestoreBtn" type="button" class="rounded-xl bg-primary/10 px-4 py-3 text-xs font-bold text-primary transition active:scale-95 hover:bg-primary/20">
+                استعادة
+              </button>
+            </div>
+
+            <p id="googleDriveHint" class="mt-3 text-[11px] text-gray-500 dark:text-[#c8a992]">
+              يتطلب إعداد GOOGLE_OAUTH_CLIENT_ID داخل <code class="px-1 rounded bg-gray-100 dark:bg-[#261c16]">src/js/config.js</code>.
+            </p>
+          </div>
+
+          <!-- AI (DeepSeek) -->
+          <div class="rounded-2xl bg-white dark:bg-surface-dark p-4 shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5">
+            <div class="flex items-start justify-between gap-3 mb-3">
+              <div>
+                <h3 class="font-bold text-gray-900 dark:text-white">الذكاء الاصطناعي</h3>
+                <p class="text-xs text-gray-500 dark:text-[#c8a992]">ميزات اختيارية لمساعدتك في تحويل الأفكار إلى خطة.
+                  <span class="font-bold">المفتاح يُحفظ محلياً</span> على جهازك.</p>
+              </div>
+              <span class="text-[10px] font-bold text-gray-500 dark:text-[#c8a992] bg-gray-100 dark:bg-[#261c16] px-2 py-1 rounded-full">DeepSeek</span>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <label class="text-xs font-bold text-gray-700 dark:text-[#c8a992]">DeepSeek API Key</label>
+                <input id="deepseekApiKey" type="password" placeholder="sk-..." class="mt-1 w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 placeholder-gray-400 shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-white/10 dark:bg-[#261c16] dark:text-white dark:placeholder-gray-500" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="text-xs font-bold text-gray-700 dark:text-[#c8a992]">Model</label>
+                  <input id="deepseekModel" type="text" class="mt-1 w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 placeholder-gray-400 shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-white/10 dark:bg-[#261c16] dark:text-white dark:placeholder-gray-500" value="deepseek-chat" />
+                </div>
+                <div>
+                  <label class="text-xs font-bold text-gray-700 dark:text-[#c8a992]">Base URL</label>
+                  <input id="deepseekBaseUrl" type="url" class="mt-1 w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 placeholder-gray-400 shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-white/10 dark:bg-[#261c16] dark:text-white dark:placeholder-gray-500" value="https://api.deepseek.com" />
+                </div>
+              </div>
+
+              <button id="testDeepseekBtn" type="button" class="w-full rounded-xl bg-primary/10 px-4 py-3 text-xs font-bold text-primary transition active:scale-95 hover:bg-primary/20">
+                اختبار الاتصال
+              </button>
+
+              <p class="text-[11px] text-gray-500 dark:text-[#c8a992]">
+                ملاحظة: بعض مزودي الذكاء الاصطناعي يمنعون الطلب المباشر من المتصفح بسبب CORS. في هذه الحالة تحتاج Proxy عبر PocketBase.
+              </p>
+            </div>
+          </div>
+
+          <!-- Data -->
+          <div class="rounded-2xl bg-white dark:bg-surface-dark p-4 shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5">
+            <h3 class="font-bold text-gray-900 dark:text-white mb-3" id="settingsDataTitle">البيانات</h3>
+
+            <button id="exportDataBtn" type="button" class="w-full rounded-xl bg-primary px-4 py-3 text-sm font-bold text-white shadow-sm shadow-primary/20 transition active:scale-95 hover:bg-primary-dark">
+              <span class="material-symbols-outlined align-middle">download</span>
+              <span class="align-middle mr-2" id="labelExport">تصدير البيانات</span>
+            </button>
+
+            <div class="mt-3">
+              <input id="importFileInput" type="file" accept="application/json" class="hidden"/>
+              <button id="importDataBtn" type="button" class="w-full rounded-xl bg-primary/10 px-4 py-3 text-sm font-bold text-primary transition active:scale-95 hover:bg-primary/20">
+                <span class="material-symbols-outlined align-middle">upload</span>
+                <span class="align-middle mr-2" id="labelImport">استيراد البيانات</span>
+              </button>
+            </div>
+
+            <button id="clearAllDataBtn" type="button" class="mt-3 w-full rounded-xl bg-background-dark px-4 py-3 text-sm font-bold text-white transition active:scale-95 hover:opacity-95">
+              <span class="material-symbols-outlined align-middle">delete</span>
+              <span class="align-middle mr-2" id="labelClearAll">حذف جميع البيانات</span>
+            </button>
+          </div>
+
+          <!-- Privacy / Contact -->
+          <div class="rounded-2xl bg-white dark:bg-surface-dark p-4 shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5">
+            <h3 class="font-bold text-gray-900 dark:text-white mb-3">الخصوصية والدعم</h3>
+
+            <div class="space-y-2">
+              <button id="privacyPolicyBtn" type="button" class="w-full text-right rounded-xl bg-gray-50 dark:bg-[#261c16] px-4 py-3 text-sm font-bold text-gray-900 dark:text-white ring-1 ring-gray-900/5 dark:ring-white/5 transition hover:bg-gray-100 dark:hover:bg-white/5">
+                <div class="flex items-center justify-between">
+                  <span class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">policy</span>
+                    سياسة الخصوصية
+                  </span>
+                  <span class="material-symbols-outlined text-gray-400">chevron_left</span>
+                </div>
+              </button>
+
+              <button id="contactDeveloperBtn" type="button" class="w-full text-right rounded-xl bg-gray-50 dark:bg-[#261c16] px-4 py-3 text-sm font-bold text-gray-900 dark:text-white ring-1 ring-gray-900/5 dark:ring-white/5 transition hover:bg-gray-100 dark:hover:bg-white/5">
+                <div class="flex items-center justify-between">
+                  <span class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">support_agent</span>
+                    التواصل مع المطور
+                  </span>
+                  <span class="material-symbols-outlined text-gray-400">chevron_left</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- About -->
+          <div class="rounded-2xl bg-white dark:bg-surface-dark p-4 shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5">
+            <h3 class="font-bold text-gray-900 dark:text-white mb-2" id="settingsAboutTitle">حول التطبيق</h3>
+            <p class="text-sm text-gray-600 dark:text-[#c8a992] mb-2" id="aboutDesc">OrgaDar - تنظيم وإنتاجية ومتابعة</p>
+            <p class="text-xs text-gray-500 dark:text-[#c8a992]"><span id="labelVersion">الإصدار</span> <span id="appVersion">2.0.0</span></p>
+            <p class="text-[10px] text-gray-400 dark:text-[#c8a992]/70 mt-2">Backend: <span class="font-mono">pb.ahmeddarwish.info</span></p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Bottom navigation -->
+    <nav class="fixed bottom-0 left-0 right-0 z-50 flex items-center justify-around border-t border-gray-200 bg-white/95 px-2 pb-safe pt-2 backdrop-blur-md dark:border-white/5 dark:bg-[#19120d]/95" aria-label="التنقل">
+      <button type="button" data-page="homePage" class="nav-item group flex flex-col items-center gap-1 p-2 active" aria-label="الرئيسية">
+        <div class="nav-icon flex h-10 w-12 items-center justify-center rounded-full bg-primary/10 transition-colors group-hover:bg-primary/20 dark:bg-[#473324]">
+          <span class="material-symbols-outlined text-2xl text-primary font-variation-fill nav-symbol">dashboard</span>
+        </div>
+        <span class="text-[10px] font-bold text-primary nav-label" id="navHome">الرئيسية</span>
+      </button>
+
+      <button type="button" data-page="tasksPage" class="nav-item group flex flex-col items-center gap-1 p-2" aria-label="المهام">
+        <div class="nav-icon flex h-10 w-12 items-center justify-center rounded-full transition-colors group-hover:bg-gray-100 dark:group-hover:bg-white/5">
+          <span class="material-symbols-outlined text-2xl text-gray-400 dark:text-[#c8a992] nav-symbol">task_alt</span>
+        </div>
+        <span class="text-[10px] font-medium text-gray-400 dark:text-[#c8a992] nav-label" id="navTasks">المهام</span>
+      </button>
+
+      <button type="button" data-page="notesPage" class="nav-item group flex flex-col items-center gap-1 p-2" aria-label="الملاحظات">
+        <div class="nav-icon flex h-10 w-12 items-center justify-center rounded-full transition-colors group-hover:bg-gray-100 dark:group-hover:bg-white/5">
+          <span class="material-symbols-outlined text-2xl text-gray-400 dark:text-[#c8a992] nav-symbol">description</span>
+        </div>
+        <span class="text-[10px] font-medium text-gray-400 dark:text-[#c8a992] nav-label" id="navNotes">الملاحظات</span>
+      </button>
+
+      <button type="button" data-page="ideasPage" class="nav-item group flex flex-col items-center gap-1 p-2" aria-label="الأفكار">
+        <div class="nav-icon flex h-10 w-12 items-center justify-center rounded-full transition-colors group-hover:bg-gray-100 dark:group-hover:bg-white/5">
+          <span class="material-symbols-outlined text-2xl text-gray-400 dark:text-[#c8a992] nav-symbol">lightbulb</span>
+        </div>
+        <span class="text-[10px] font-medium text-gray-400 dark:text-[#c8a992] nav-label" id="navIdeas">الأفكار</span>
+      </button>
+
+      <button type="button" data-page="pathsPage" class="nav-item group flex flex-col items-center gap-1 p-2" aria-label="المسارات">
+        <div class="nav-icon flex h-10 w-12 items-center justify-center rounded-full transition-colors group-hover:bg-gray-100 dark:group-hover:bg-white/5">
+          <span class="material-symbols-outlined text-2xl text-gray-400 dark:text-[#c8a992] nav-symbol">route</span>
+        </div>
+        <span class="text-[10px] font-medium text-gray-400 dark:text-[#c8a992] nav-label" id="navPaths">المسارات</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ===============================
+     Birthdate modal
+  ================================ -->
+  <div id="birthModal" class="fixed inset-0 app-modal hidden items-center justify-center bg-black/40 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="birthModalTitle">
+    <div class="w-[90%] max-w-sm rounded-2xl bg-white dark:bg-surface-dark p-6 shadow-xl ring-1 ring-gray-900/5 dark:ring-white/5 animate-[fadeIn_0.25s_ease]">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="birthModalTitle" class="text-lg font-bold text-gray-900 dark:text-white">تاريخ الميلاد</h3>
+        <button id="birthCloseBtn" type="button" class="material-symbols-outlined text-gray-400 hover:text-primary transition-colors" aria-label="إغلاق">close</button>
+      </div>
+
+      <p id="birthModalDesc" class="text-sm text-gray-500 dark:text-[#c8a992] mb-4">
+        أدخل تاريخ ميلادك ليتم حساب عمرك تلقائيًا. يمكنك تعديله لاحقًا.
+      </p>
+
+      <input id="birthInput" type="date" class="w-full rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#261c16] px-4 py-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"/>
+
+      <div class="flex gap-2 mt-4">
+        <button id="birthCancelBtn" type="button" class="flex-1 rounded-xl border border-gray-300 dark:border-white/10 py-3 text-sm font-medium text-gray-700 dark:text-gray-300 transition active:scale-95 hover:bg-gray-50 dark:hover:bg-white/5">إلغاء</button>
+        <button id="birthSaveBtn" type="button" class="flex-1 rounded-xl bg-primary py-3 text-sm font-bold text-white transition active:scale-95 hover:bg-primary-dark">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===============================
+     Privacy policy modal
+  ================================ -->
+  <div id="privacyModal" class="fixed inset-0 app-modal hidden items-center justify-center bg-black/40 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="privacyTitle">
+    <div class="w-[92%] max-w-md rounded-2xl bg-white dark:bg-surface-dark p-6 shadow-xl ring-1 ring-gray-900/5 dark:ring-white/5">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="privacyTitle" class="text-lg font-bold text-gray-900 dark:text-white">سياسة الخصوصية</h3>
+        <button id="privacyCloseBtn" type="button" class="material-symbols-outlined text-gray-400 hover:text-primary transition-colors" aria-label="إغلاق">close</button>
+      </div>
+
+      <div class="space-y-3 text-sm text-gray-600 dark:text-[#c8a992] max-h-[60vh] overflow-y-auto pr-1">
+        <p>
+          تطبيق <b>OrgaDar</b> يحفظ بياناتك محلياً على جهازك (LocalStorage) بشكل افتراضي.
+        </p>
+        <p>
+          عند تفعيل النسخ الاحتياطي على Google Drive، يتم رفع ملف JSON داخل مجلد <b>appDataFolder</b> الخاص بالتطبيق.
+        </p>
+        <p>
+          عند استخدام PocketBase (اختياري)، يتم تخزين البيانات التي تختار مزامنتها داخل قاعدة البيانات مع صلاحيات وصول مقيّدة.
+        </p>
+        <p class="text-xs text-gray-500 dark:text-[#c8a992]/70">
+          *يمكنك دائماً تصدير بياناتك/استيرادها يدوياً من صفحة الإعدادات.
+        </p>
+      </div>
+
+      <div class="mt-5">
+        <button id="privacyOkBtn" type="button" class="w-full rounded-xl bg-primary py-3 text-sm font-bold text-white transition active:scale-95 hover:bg-primary-dark">حسناً</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===============================
+     Contact developer modal
+  ================================ -->
+  <div id="contactModal" class="fixed inset-0 app-modal hidden items-center justify-center bg-black/40 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="contactTitle">
+    <div class="w-[92%] max-w-md rounded-2xl bg-white dark:bg-surface-dark p-6 shadow-xl ring-1 ring-gray-900/5 dark:ring-white/5">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="contactTitle" class="text-lg font-bold text-gray-900 dark:text-white">التواصل مع المطور</h3>
+        <button id="contactCloseBtn" type="button" class="material-symbols-outlined text-gray-400 hover:text-primary transition-colors" aria-label="إغلاق">close</button>
+      </div>
+
+      <p class="text-xs text-gray-500 dark:text-[#c8a992] mb-4">
+        يمكنك الإبلاغ عن أعطال، مشاركة نصائح، أو طلب إضافة مميزات.
+      </p>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-gray-600 dark:text-[#c8a992] mb-1">نوع الرسالة</label>
+          <select id="contactType" class="w-full rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#261c16] px-4 py-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all">
+            <option value="bug">إبلاغ عن عطل</option>
+            <option value="tip">نصيحة/اقتراح</option>
+            <option value="feature">طلب ميزة</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-600 dark:text-[#c8a992] mb-1">اسم الموضوع</label>
+          <input id="contactSubject" type="text" placeholder="مثال: مشكلة في حفظ المهام" class="w-full rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#261c16] px-4 py-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"/>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-600 dark:text-[#c8a992] mb-1">الموضوع</label>
+          <textarea id="contactMessage" rows="4" placeholder="اكتب التفاصيل هنا..." class="w-full resize-none rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#261c16] px-4 py-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-600 dark:text-[#c8a992] mb-1">بريد إلكتروني أو رقم هاتف</label>
+          <input id="contactInfo" type="text" placeholder="example@mail.com أو +2010..." class="w-full rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#261c16] px-4 py-3 text-sm text-gray-900 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"/>
+        </div>
+      </div>
+
+      <div class="mt-5 flex gap-2">
+        <button id="contactCancelBtn" type="button" class="flex-1 rounded-xl bg-white dark:bg-[#261c16] py-3 text-sm font-bold text-gray-700 dark:text-[#c8a992] ring-1 ring-gray-900/5 dark:ring-white/5 transition active:scale-95 hover:bg-gray-50 dark:hover:bg-white/5">إلغاء</button>
+        <button id="contactSendBtn" type="button" class="flex-[2] rounded-xl bg-primary py-3 text-sm font-bold text-white transition active:scale-95 hover:bg-primary-dark">إرسال</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- App -->
+  <script type="module" src="./src/js/main.js"></script>
+</body>
+</html>
